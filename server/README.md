@@ -114,8 +114,69 @@ Once logged in, the dashboard exposes:
 - **Memories** — browse memories, filter by user ID.
 - **Entities** — list every `user_id`, `agent_id`, and `run_id` that owns memories, with counts. Delete an entity to cascade-delete its memories.
 - **API Keys** — create, label, and revoke per-user keys.
-- **Configuration** — runtime LLM and embedder override. Changes persist to the app database and reapply on restart, layered over the values from your `.env`.
+- **Configuration** — runtime LLM and embedder override. Changes persist to the app database and reapply on restart, layered over the values from your `.env` or external `config.json`.
 - **Settings** — account profile and password.
+
+## External config file (Docker)
+
+You can configure the default LLM and embedder via a mounted JSON file instead of environment variables alone.
+
+1. Copy the example file:
+
+```bash
+cd server
+cp config/config.json.example config/config.json
+```
+
+2. Edit `config/config.json` — set `provider`, `model`, and provider-specific fields. For cloud APIs use `"api_key": "env:OPENAI_API_KEY"`. For LM Studio, point `lmstudio_base_url` at your host (see below).
+
+3. Start the stack. `docker-compose.yaml` mounts `./config` read-only at `/app/config`.
+
+### LM Studio example
+
+Save your file as `server/config/config.json`:
+
+```json
+{
+  "llm": {
+    "provider": "lmstudio",
+    "config": {
+      "model": "qwen/qwen3.6-35b-a3b:2",
+      "lmstudio_base_url": "http://host.docker.internal:1234/v1",
+      "lmstudio_response_format": {
+        "type": "json_schema",
+        "json_schema": { "type": "object", "schema": {} }
+      }
+    }
+  },
+  "embedder": {
+    "provider": "lmstudio",
+    "config": {
+      "model": "text-embedding-nomic-embed-text-v1.5",
+      "lmstudio_base_url": "http://host.docker.internal:1234/v1"
+    }
+  }
+}
+```
+
+Notes:
+
+- `lmstudio_response_format` applies to the **LLM only** — omit it from `embedder` (the server strips unsupported embedder keys automatically).
+- Use a dedicated embedding model for `embedder.model` if your chat model does not expose `/v1/embeddings`.
+- `docker-compose.yaml` adds `host.docker.internal:host-gateway` so the container can reach LM Studio on your machine (Linux and Docker Desktop).
+
+The file is optional. If it is missing, the server falls back to `MEM0_DEFAULT_LLM_MODEL`, `MEM0_DEFAULT_EMBEDDER_MODEL`, and `OPENAI_API_KEY` from `.env`.
+
+Override the mount path with `MEM0_CONFIG_FILE` (for standalone Docker):
+
+```bash
+docker run -p 8000:8000 \
+  --env-file .env \
+  -v "$(pwd)/config/config.json:/app/config/config.json:ro" \
+  mem0-api-server
+```
+
+Dashboard or API changes via `POST /configure` still persist to the app database and layer on top of this file on restart.
 
 ## Telemetry
 

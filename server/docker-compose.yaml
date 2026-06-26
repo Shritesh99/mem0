@@ -7,12 +7,15 @@ services:
       dockerfile: server/dev.Dockerfile
     ports:
       - "8888:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     env_file:
       - .env
     networks:
       - mem0_network
     volumes:
       - ./history:/app/history
+      - ./config:/app/config:ro
       - .:/app
     depends_on:
       postgres:
@@ -28,6 +31,7 @@ services:
       - JWT_SECRET=${JWT_SECRET}
       - AUTH_DISABLED=${AUTH_DISABLED:-false}
       - MEM0_TELEMETRY=${MEM0_TELEMETRY:-true}
+      - MEM0_CONFIG_FILE=/app/config/config.json
 
   postgres:
       image: pgvector/pgvector:pg17

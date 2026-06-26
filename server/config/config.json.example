@@ -1,0 +1,20 @@
+{
+  "llm": {
+    "provider": "lmstudio",
+    "config": {
+      "model": "qwen/qwen3.6-35b-a3b:2",
+      "lmstudio_base_url": "http://host.docker.internal:1234/v1",
+      "lmstudio_response_format": {
+        "type": "json_schema",
+        "json_schema": { "type": "object", "schema": {} }
+      }
+    }
+  },
+  "embedder": {
+    "provider": "lmstudio",
+    "config": {
+      "model": "text-embedding-nomic-embed-text-v1.5",
+      "lmstudio_base_url": "http://host.docker.internal:1234/v1"
+    }
+  }
+}
