@@ -1,0 +1,63 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Docker
+docker-compose.yaml
+docker-compose.prod.yml
+Dockerfile
+dev.Dockerfile
+.dockerignore
+
+# Documentation
+README.md
+LICENSE
+docs/
+
+# Tests
+tests/
+*.test.ts
+*.test.js
+
+# Development
+.history/
+node_modules/
+package-lock.json
+yarn.lock
+
+# Logs
+*.log
+logs/
+
+# Database volumes (local development)
+postgres_db/
+history/
+
+# Config (users should mount their own)
+config/config.json

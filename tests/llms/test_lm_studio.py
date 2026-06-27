@@ -38,10 +38,26 @@ def test_generate_response_without_tools(mock_lm_studio_client):
         temperature=0.7,
         max_tokens=100,
         top_p=1.0,
-        response_format={"type": "json_object"},
+        response_format={"type": "text"},
     )
 
     assert response == "I'm doing well, thank you for asking!"
+
+
+def test_generate_response_maps_json_object_to_text(mock_lm_studio_client):
+    config = LMStudioConfig(
+        model="lmstudio-community/Meta-Llama-3.1-8B-Instruct-GGUF/Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf",
+    )
+    llm = LMStudioLLM(config)
+    messages = [{"role": "user", "content": "Hello"}]
+
+    llm.generate_response(messages, response_format={"type": "json_object"})
+
+    mock_lm_studio_client.chat.completions.create.assert_called_once()
+    assert (
+        mock_lm_studio_client.chat.completions.create.call_args.kwargs["response_format"]
+        == {"type": "text"}
+    )
 
 
 def test_generate_response_specifying_response_format(mock_lm_studio_client):

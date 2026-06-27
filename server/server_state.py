@@ -4,6 +4,7 @@ import threading
 from copy import deepcopy
 from typing import Any, Callable, Dict
 
+from config_loader import apply_external_config, load_external_config, normalize_lmstudio_config
 from mem0 import Memory
 
 _state_lock = threading.RLock()
@@ -80,6 +81,10 @@ def initialize_state(default_config: Dict[str, Any]) -> None:
         overrides = _load_overrides()
         if overrides:
             _current_config = _merge_config(_current_config, overrides)
+        external = load_external_config()
+        if external:
+            _current_config = apply_external_config(_current_config, external)
+        _current_config = normalize_lmstudio_config(_current_config)
         _memory_instance = Memory.from_config(_current_config)
 
 

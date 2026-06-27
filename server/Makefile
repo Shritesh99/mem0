@@ -1,8 +1,10 @@
-.PHONY: up down clean logs seed wait-api wait-dashboard bootstrap health build run_local reset-admin-password prune-logs
+.PHONY: up down clean logs seed wait-api wait-dashboard bootstrap health build run_local reset-admin-password prune-logs docker-build docker-push prod-up prod-down
 
 OUTPUT ?= text
 API_URL ?= http://localhost:8888
 DASHBOARD_URL ?= http://localhost:3000
+DOCKER_IMAGE ?= mem0-api-server
+DOCKER_TAG ?= latest
 
 up:
 	@for port in 3000 8888; do \
@@ -60,3 +62,20 @@ build:
 
 run_local:
 	docker run -p 8000:8000 -v $(shell pwd):/app mem0-api-server --env-file .env
+
+docker-build:
+	docker build -t $(DOCKER_IMAGE):$(DOCKER_TAG) .
+
+docker-push:
+	docker push $(DOCKER_IMAGE):$(DOCKER_TAG)
+
+prod-up:
+	@test -f .env || (echo "Error: .env file not found. Copy .env.example to .env and configure it." && exit 1)
+	@test -f config/config.json || (echo "Error: config/config.json not found. Copy config/config.json.example to config/config.json and configure it." && exit 1)
+	docker compose -f docker-compose.prod.yml up -d
+
+prod-down:
+	docker compose -f docker-compose.prod.yml down
+
+prod-logs:
+	docker compose -f docker-compose.prod.yml logs -f

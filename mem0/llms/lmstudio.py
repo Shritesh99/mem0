@@ -102,9 +102,11 @@ class LMStudioLLM(LLMBase):
         if self.config.lmstudio_response_format:
             params["response_format"] = self.config.lmstudio_response_format
         elif response_format:
-            params["response_format"] = response_format
+            fmt_type = response_format.get("type") if isinstance(response_format, dict) else None
+            # LM Studio accepts json_schema or text, not OpenAI's json_object.
+            params["response_format"] = {"type": "text"} if fmt_type == "json_object" else response_format
         else:
-            params["response_format"] = {"type": "json_object"}
+            params["response_format"] = {"type": "text"}
 
         if tools:
             params["tools"] = tools

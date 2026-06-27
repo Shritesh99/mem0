@@ -15,6 +15,7 @@ _EMBEDDER_CONFIG_KEYS: frozenset[str] | None = None
 def _config_file_path(config_path: str | os.PathLike[str] | None = None) -> Path:
     return Path(config_path or os.environ.get("MEM0_CONFIG_FILE", MEM0_CONFIG_FILE_DEFAULT))
 
+
 EXTERNAL_CONFIG_KEYS = (
     "llm",
     "embedder",
@@ -35,7 +36,8 @@ def parse_env_references(value: Any) -> Any:
         env_value = os.environ.get(env_var)
         if env_value is not None:
             return env_value
-        logging.warning("Environment variable %s is not set; keeping env: reference.", env_var)
+        logging.warning(
+            "Environment variable %s is not set; keeping env: reference.", env_var)
     return value
 
 
@@ -57,7 +59,8 @@ def _get_embedder_config_keys() -> frozenset[str]:
     from mem0.configs.embeddings.base import BaseEmbedderConfig
 
     _EMBEDDER_CONFIG_KEYS = frozenset(
-        inspect.signature(BaseEmbedderConfig.__init__).parameters.keys() - {"self"}
+        inspect.signature(
+            BaseEmbedderConfig.__init__).parameters.keys() - {"self"}
     )
     return _EMBEDDER_CONFIG_KEYS
 
@@ -81,17 +84,33 @@ def _sanitize_embedder_config(embedder: Dict[str, Any]) -> Dict[str, Any]:
     return result
 
 
-def _apply_external_config(base: Dict[str, Any], external: Dict[str, Any]) -> Dict[str, Any]:
+def apply_external_config(base: Dict[str, Any], external: Dict[str, Any]) -> Dict[str, Any]:
     """Layer external config over defaults, replacing llm/embedder sections wholesale."""
     merged = deepcopy(base)
     for key, value in external.items():
         if key in _PROVIDER_SECTION_KEYS:
-            merged[key] = _sanitize_embedder_config(deepcopy(value)) if key == "embedder" else deepcopy(value)
+            merged[key] = _sanitize_embedder_config(
+                deepcopy(value)) if key == "embedder" else deepcopy(value)
         elif isinstance(value, dict) and isinstance(merged.get(key), dict):
             merged[key] = _merge_config(merged[key], value)
         else:
             merged[key] = value
     return merged
+
+
+def normalize_lmstudio_config(config: Dict[str, Any]) -> Dict[str, Any]:
+    """Ensure LM Studio LLM config uses a response format the server accepts."""
+    normalized = deepcopy(config)
+    llm = normalized.get("llm")
+    if isinstance(llm, dict) and llm.get("provider") == "lmstudio":
+        llm_config = llm.setdefault("config", {})
+        response_format = llm_config.get("lmstudio_response_format")
+        if not response_format or (
+            isinstance(response_format, dict) and response_format.get(
+                "type") == "json_object"
+        ):
+            llm_config["lmstudio_response_format"] = {"type": "text"}
+    return normalized
 
 
 def _extract_config_sections(raw: Dict[str, Any]) -> Dict[str, Any]:
@@ -110,10 +129,12 @@ def load_external_config(config_path: str | os.PathLike[str] | None = None) -> D
         with path.open(encoding="utf-8") as config_file:
             raw = json.load(config_file)
     except json.JSONDecodeError as exc:
-        raise RuntimeError(f"Invalid JSON in Mem0 config file {path}: {exc}") from exc
+        raise RuntimeError(
+            f"Invalid JSON in Mem0 config file {path}: {exc}") from exc
 
     if not isinstance(raw, dict):
-        raise RuntimeError(f"Mem0 config file {path} must contain a JSON object.")
+        raise RuntimeError(
+            f"Mem0 config file {path} must contain a JSON object.")
 
     external = _extract_config_sections(raw)
     if external:
@@ -128,12 +149,16 @@ def build_default_config() -> Dict[str, Any]:
     postgres_db = os.environ.get("POSTGRES_DB", "postgres")
     postgres_user = os.environ.get("POSTGRES_USER", "postgres")
     postgres_password = os.environ.get("POSTGRES_PASSWORD", "postgres")
-    postgres_collection_name = os.environ.get("POSTGRES_COLLECTION_NAME", "memories")
+    postgres_collection_name = os.environ.get(
+        "POSTGRES_COLLECTION_NAME", "memories")
 
     openai_api_key = os.environ.get("OPENAI_API_KEY")
-    history_db_path = os.environ.get("HISTORY_DB_PATH", "/app/history/history.db")
-    default_llm_model = os.environ.get("MEM0_DEFAULT_LLM_MODEL", "gpt-4.1-nano-2025-04-14")
-    default_embedder_model = os.environ.get("MEM0_DEFAULT_EMBEDDER_MODEL", "text-embedding-3-small")
+    history_db_path = os.environ.get(
+        "HISTORY_DB_PATH", "/app/history/history.db")
+    default_llm_model = os.environ.get(
+        "MEM0_DEFAULT_LLM_MODEL", "gpt-4.1-nano-2025-04-14")
+    default_embedder_model = os.environ.get(
+        "MEM0_DEFAULT_EMBEDDER_MODEL", "text-embedding-3-small")
 
     base_config: Dict[str, Any] = {
         "version": "v1.1",
@@ -146,6 +171,7 @@ def build_default_config() -> Dict[str, Any]:
                 "user": postgres_user,
                 "password": postgres_password,
                 "collection_name": postgres_collection_name,
+                "embedding_model_dims": 768,
             },
         },
         "llm": {
@@ -163,4 +189,4 @@ def build_default_config() -> Dict[str, Any]:
     if not external:
         return base_config
 
-    return _apply_external_config(base_config, external)
+    return normalize_lmstudio_config(apply_external_config(base_config, external))

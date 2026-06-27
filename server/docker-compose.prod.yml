@@ -1,0 +1,44 @@
+name: mem0-prod
+
+services:
+  mem0:
+    image: ${DOCKER_IMAGE:-mem0-api-server:latest}
+    container_name: mem0-api
+    ports:
+      - "${API_PORT:-8888}:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./history:/app/history
+      - ./config:/app/config:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DASHBOARD_URL=${DASHBOARD_URL:-http://localhost:3000}
+      - APP_DB_NAME=mem0_app
+      - MEM0_CONFIG_FILE=/app/config/config.json
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: mem0-postgres
+    restart: unless-stopped
+    shm_size: "128mb"
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -d postgres -U ${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - postgres_db:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+
+volumes:
+  postgres_db:

@@ -3,7 +3,13 @@ import os
 
 import pytest
 
-from config_loader import build_default_config, load_external_config, parse_env_references
+from config_loader import (
+    apply_external_config,
+    build_default_config,
+    load_external_config,
+    normalize_lmstudio_config,
+    parse_env_references,
+)
 
 
 def test_parse_env_references_resolves_env_var(monkeypatch):
